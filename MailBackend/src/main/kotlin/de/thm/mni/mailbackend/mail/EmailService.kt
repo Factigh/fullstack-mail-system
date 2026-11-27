@@ -3,7 +3,11 @@ package de.thm.mni.mailbackend.mail
 import de.thm.mni.mailbackend.utils.PageResult
 import de.thm.mni.mailbackend.utils.currentTime
 import org.slf4j.LoggerFactory
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
@@ -12,10 +16,15 @@ import java.util.UUID
  * This class applies the rules of `domain.md`. It knows nothing about HTTP or JSON and does not
  * know how emails are stored; it only uses the repository layer.
  *
+ * Every public method runs in one database transaction (`@Transactional`): either all its
+ * changes are saved, or none. Changes to an email loaded in the transaction are written
+ * automatically at the end of the transaction (dirty checking), so only new emails need `save`.
+ *
  * @property emailRepository storage for emails
  * @property attachmentFileStore storage for attachment files, needed to delete them with the email
  */
 @Service
+@Transactional
 class EmailService(
     private val emailRepository: EmailRepository,
     private val attachmentFileStore: AttachmentFileStore,
@@ -44,9 +53,9 @@ class EmailService(
                 source = EmailSource.INTERN,
             ),
         )
-        emailRepository.save(email)
-        log.info("Created email {}", email.id)
-        return email
+        val saved = emailRepository.save(email)
+        log.info("Created email {}", saved.id)
+        return saved
     }
 
     /**
@@ -56,11 +65,13 @@ class EmailService(
      * @return the email
      * @throws EmailNotFoundException if the email does not exist
      */
+    @Transactional(readOnly = true)
     fun get(id: UUID): Email =
-        emailRepository.findById(id) ?: throw EmailNotFoundException(id)
+        emailRepository.findByIdOrNull(id) ?: throw EmailNotFoundException(id)
 
     /**
-     * Returns one page of emails.
+     * Returns one page of emails, the newest first. Emails with the same creation time are
+     * ordered by id, so the order is stable between pages.
      *
      * @param status only emails with this status, or all if `null`
      * @param source only emails with this source, or all if `null`
@@ -68,8 +79,12 @@ class EmailService(
      * @param size number of emails per page
      * @return the requested page
      */
-    fun list(status: EmailStatus?, source: EmailSource?, page: Int, size: Int): PageResult<Email> =
-        emailRepository.findPage(status, source, page, size)
+    @Transactional(readOnly = true)
+    fun list(status: EmailStatus?, source: EmailSource?, page: Int, size: Int): PageResult<Email> {
+        val order = Sort.by(Sort.Order.desc("metadata.createdAt"), Sort.Order.asc("id"))
+        val result = emailRepository.findPage(status, source, PageRequest.of(page, size, order))
+        return PageResult(result.content, page, size, result.totalElements)
+    }
 
     /**
      * Replaces the writable part of an email and sets `updatedAt` to the current time.
@@ -88,18 +103,15 @@ class EmailService(
             throw EmailReadOnlyException(id)
         }
         checkRecipientLimit(message)
-        val updated = email.copy(
-            message = message,
-            metadata = email.metadata.copy(updatedAt = currentTime()),
-        )
-        emailRepository.save(updated)
+        email.updateMessage(message, currentTime())
         log.info("Updated email {}", id)
-        return updated
+        return email
     }
 
     /**
      * Deletes an email permanently together with all its attachment files (rule F6),
-     * regardless of its status.
+     * regardless of its status. The rows of the attachments and send attempts are deleted with
+     * the email (cascade).
      *
      * @param id identifier of the email
      * @throws EmailNotFoundException if the email does not exist
@@ -107,7 +119,7 @@ class EmailService(
     fun delete(id: UUID) {
         val email = get(id)
         email.attachments.forEach { attachmentFileStore.delete(it.id) }
-        emailRepository.deleteById(id)
+        emailRepository.delete(email)
         log.info("Deleted email {} with {} attachment(s)", id, email.attachments.size)
     }
 

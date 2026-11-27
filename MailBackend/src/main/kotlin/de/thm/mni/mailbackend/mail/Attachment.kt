@@ -1,5 +1,9 @@
 package de.thm.mni.mailbackend.mail
 
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.Table
 import java.io.InputStream
 import java.util.UUID
 
@@ -7,17 +11,27 @@ import java.util.UUID
  * Metadata of a file attached to exactly one email (see `domain.md`).
  *
  * The bytes of the file are not part of this class. They are kept by the
- * [AttachmentFileStore] under the id of the attachment.
+ * [AttachmentFileStore] under the id of the attachment. The metadata is stored in the table
+ * `attachments`, which refers to its email with the column `email_id`.
  *
  * @property id identifier of the attachment
  * @property fileName original name of the uploaded file
  * @property mimeType MIME type of the file, for example `application/pdf`
  * @property size size of the file in bytes
  */
-data class Attachment(
+@Entity
+@Table(name = "attachments")
+class Attachment(
+    @Id
     val id: UUID,
+
+    @Column(name = "file_name", nullable = false, length = AttachmentRules.MAX_FILE_NAME_LENGTH)
     val fileName: String,
+
+    @Column(name = "mime_type", nullable = false)
     val mimeType: String,
+
+    @Column(name = "size_bytes", nullable = false)
     val size: Long,
 )
 

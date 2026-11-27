@@ -2,7 +2,9 @@ package de.thm.mni.mailbackend.mail
 
 import de.thm.mni.mailbackend.utils.currentTime
 import org.slf4j.LoggerFactory
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
@@ -12,10 +14,14 @@ import java.util.UUID
  * is read-only (E6). The metadata is part of the email and is stored by the
  * [EmailRepository]; the bytes are stored by the [AttachmentFileStore].
  *
+ * Every public method runs in one database transaction. Changes to the loaded email are
+ * written at the end of the transaction, a new attachment is saved with it (cascade).
+ *
  * @property emailRepository storage for emails and their attachment metadata
  * @property fileStore storage for the bytes of the attachments
  */
 @Service
+@Transactional
 class AttachmentService(
     private val emailRepository: EmailRepository,
     private val fileStore: AttachmentFileStore,
@@ -30,6 +36,7 @@ class AttachmentService(
      * @return the attachments
      * @throws EmailNotFoundException if the email does not exist
      */
+    @Transactional(readOnly = true)
     fun list(emailId: UUID): List<Attachment> = findEmail(emailId).attachments
 
     /**
@@ -41,6 +48,7 @@ class AttachmentService(
      * @throws EmailNotFoundException if the email does not exist
      * @throws AttachmentNotFoundException if the attachment does not belong to the email
      */
+    @Transactional(readOnly = true)
     fun get(emailId: UUID, attachmentId: UUID): Attachment =
         findAttachment(findEmail(emailId), attachmentId)
 
@@ -81,12 +89,7 @@ class AttachmentService(
 
         val attachment = Attachment(UUID.randomUUID(), fileName, mimeType, upload.size)
         fileStore.save(attachment.id, upload.openStream)
-        emailRepository.save(
-            email.copy(
-                attachments = email.attachments + attachment,
-                metadata = email.metadata.copy(updatedAt = currentTime()),
-            ),
-        )
+        email.addAttachment(attachment, currentTime())
         log.info("Added attachment {} ({} bytes) to email {}", attachment.id, attachment.size, emailId)
         return attachment
     }
@@ -100,6 +103,7 @@ class AttachmentService(
      * @throws EmailNotFoundException if the email does not exist
      * @throws AttachmentNotFoundException if the attachment does not belong to the email
      */
+    @Transactional(readOnly = true)
     fun openContent(emailId: UUID, attachmentId: UUID): AttachmentContent {
         val attachment = get(emailId, attachmentId)
         return AttachmentContent(attachment, fileStore.open(attachment.id))
@@ -119,17 +123,12 @@ class AttachmentService(
         val attachment = findAttachment(email, attachmentId)
 
         fileStore.delete(attachment.id)
-        emailRepository.save(
-            email.copy(
-                attachments = email.attachments - attachment,
-                metadata = email.metadata.copy(updatedAt = currentTime()),
-            ),
-        )
+        email.removeAttachment(attachment, currentTime())
         log.info("Deleted attachment {} of email {}", attachmentId, emailId)
     }
 
     private fun findEmail(emailId: UUID): Email =
-        emailRepository.findById(emailId) ?: throw EmailNotFoundException(emailId)
+        emailRepository.findByIdOrNull(emailId) ?: throw EmailNotFoundException(emailId)
 
     private fun findEditableEmail(emailId: UUID): Email {
         val email = findEmail(emailId)

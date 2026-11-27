@@ -2,6 +2,7 @@ package de.thm.mni.mailbackend.framework.error
 
 import org.slf4j.LoggerFactory
 import org.springframework.beans.TypeMismatchException
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -31,6 +32,7 @@ import java.net.URI
  *   per invalid property in `errors`.
  * - A [NotFoundException] of the business layer answers `404`.
  * - A [ConflictException] of the business layer answers `409`.
+ * - Two requests that change the same email at the same time answer `409` for the second one.
  * - A [ContentTooLargeException] of the business layer answers `413`.
  * - A [RuleViolationException] of the business layer answers `422`.
  * - Every other exception answers `500` without internal details and is logged.
@@ -162,6 +164,23 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             HttpStatus.CONFLICT,
             "Conflict",
             ex.message ?: "The request conflicts with the current state of the resource.",
+            request,
+        )
+        return handleExceptionInternal(ex, problem, HttpHeaders(), HttpStatus.CONFLICT, request)
+    }
+
+    /**
+     * Handles a change that was based on an outdated version of an email, because another
+     * request changed the email at the same time (optimistic locking with `@Version`).
+     */
+    @ExceptionHandler(OptimisticLockingFailureException::class)
+    fun handleConcurrentChange(ex: OptimisticLockingFailureException, request: WebRequest): ResponseEntity<Any>? {
+        log.info("Concurrent change at {}: {}", path(request), ex.message)
+
+        val problem = createProblem(
+            HttpStatus.CONFLICT,
+            "Conflict",
+            "The email was changed by another request at the same time. Load it again and retry.",
             request,
         )
         return handleExceptionInternal(ex, problem, HttpHeaders(), HttpStatus.CONFLICT, request)

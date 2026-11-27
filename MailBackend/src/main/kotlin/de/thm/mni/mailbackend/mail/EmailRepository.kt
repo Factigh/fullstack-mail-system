@@ -1,75 +1,36 @@
 package de.thm.mni.mailbackend.mail
 
-import de.thm.mni.mailbackend.utils.PageResult
-import org.springframework.stereotype.Repository
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.ListCrudRepository
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Mock repository that keeps emails in memory instead of a database.
+ * Storage for emails with their attachment metadata and send attempts (Spring Data JPA).
  *
- * The data is lost when the application stops. It will be replaced by a real database later;
- * the rest of the application only uses the public methods and does not notice the change.
+ * Spring generates the implementation at startup. [ListCrudRepository] provides `save`,
+ * `findById`, `delete`, and the other basic operations. Attachments and send attempts have no
+ * repository of their own: they belong to the email and are saved and deleted with it.
  */
-@Repository
-class EmailRepository {
-
-    private val emails = ConcurrentHashMap<UUID, Email>()
+interface EmailRepository : ListCrudRepository<Email, UUID> {
 
     /**
-     * Stores a new email or replaces an existing email with the same id.
-     *
-     * @param email the email to store
-     * @return the stored email
-     */
-    fun save(email: Email): Email {
-        emails[email.id] = email
-        return email
-    }
-
-    /**
-     * Finds an email by its id.
-     *
-     * @param id identifier of the email
-     * @return the email, or `null` if it does not exist
-     */
-    fun findById(id: UUID): Email? = emails[id]
-
-    /**
-     * Checks whether an email exists.
-     *
-     * @param id identifier of the email
-     * @return `true` if the email exists
-     */
-    fun existsById(id: UUID): Boolean = emails.containsKey(id)
-
-    /**
-     * Removes an email. Nothing happens if it does not exist.
-     *
-     * @param id identifier of the email
-     */
-    fun deleteById(id: UUID) {
-        emails.remove(id)
-    }
-
-    /**
-     * Returns one page of emails, filtered and in a stable order: `createdAt` descending,
-     * then `id` ascending. The filters are applied before the page is cut.
+     * Returns one page of emails. A filter that is `null` is not applied. The order and the
+     * page are defined by [pageable]; Spring also runs the matching `count` query for the
+     * total number of emails.
      *
      * @param status only emails with this status, or all if `null`
      * @param source only emails with this source, or all if `null`
-     * @param page zero-based page number
-     * @param size number of emails per page
+     * @param pageable page number, page size, and order
      * @return the requested page
      */
-    fun findPage(status: EmailStatus?, source: EmailSource?, page: Int, size: Int): PageResult<Email> {
-        val matching = emails.values
-            .filter { status == null || it.metadata.status == status }
-            .filter { source == null || it.metadata.source == source }
-            .sortedWith(compareByDescending<Email> { it.metadata.createdAt }.thenBy { it.id })
-
-        val offset = page.toLong() * size
-        val items = if (offset >= matching.size) emptyList() else matching.drop(offset.toInt()).take(size)
-        return PageResult(items, page, size, matching.size.toLong())
-    }
+    @Query(
+        """
+        select e from Email e
+        where (:status is null or e.metadata.status = :status)
+          and (:source is null or e.metadata.source = :source)
+        """,
+    )
+    fun findPage(status: EmailStatus?, source: EmailSource?, pageable: Pageable): Page<Email>
 }
