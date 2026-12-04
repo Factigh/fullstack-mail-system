@@ -12,13 +12,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AttachmentList } from '../../components/attachment-list/attachment-list';
 import { AttachmentMetadata, EmailDraft } from '../../models/email';
 import { EmailService } from '../../services/email.service';
+import { isValidEmailAddress } from '../../utils/email-address';
 import { visibleError } from '../../utils/form-errors';
 
 /*
  * The rules are the same as in the backend (`domain.md`), so the user sees a mistake before
  * the request is sent.
  */
-const ADDRESS_PATTERN = /^[^\s@]+@[^\s@]+$/;
 const MAX_ADDRESSES_PER_LIST = 50;
 const MAX_RECIPIENTS = 100;
 const MAX_ATTACHMENTS = 10;
@@ -36,7 +36,7 @@ function parseAddresses(text: string): string[] {
 /** Checks one address field: valid addresses, at most 50, no address twice. */
 const addressList: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const addresses = parseAddresses(control.value);
-  const invalid = addresses.find((address) => !ADDRESS_PATTERN.test(address) || address.length > 254);
+  const invalid = addresses.find((address) => !isValidEmailAddress(address));
   if (invalid !== undefined) {
     return { addresses: `"${invalid}" is not a valid e-mail address.` };
   }

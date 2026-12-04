@@ -127,7 +127,9 @@ classDiagram
 ## 4. Business Rules
 
 ### EmailAddress
-- **A1** Must match the pattern `local@domain` and must not contain whitespace.
+- **A1** Must match the pattern `local@domain` and must not contain whitespace. The domain contains at least one dot (`mni.thm.de`). Neither part starts or ends with a dot, and no two dots follow each other.
+  - The standards (RFC 5321, RFC 5322) also allow domains without a dot, such as `root@localhost`. They only work inside local networks. The system sends emails over the internet, where such an address is almost always a typing mistake (`fatih@gmailcom`), so it is rejected on purpose.
+  - A1 only checks the form of an address, not whether the mailbox exists. An address that follows A1 can still be rejected by the mail server when the email is sent (status `ERROR`).
 - **A2** Maximum length is 254 characters.
 
 ### Email

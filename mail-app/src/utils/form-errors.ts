@@ -22,9 +22,6 @@ export function visibleError(control: AbstractControl, patternMessage?: string):
   if (errors['minlength']) {
     return `At least ${errors['minlength'].requiredLength} characters are required.`;
   }
-  if (errors['email']) {
-    return 'This is not a valid e-mail address.';
-  }
   if (errors['pattern'] && patternMessage !== undefined) {
     return patternMessage;
   }

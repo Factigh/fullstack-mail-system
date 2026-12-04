@@ -1,5 +1,6 @@
 import { Component, inject, output } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { EMAIL_ADDRESS_PATTERN, INVALID_EMAIL_ADDRESS_MESSAGE } from '../../utils/email-address';
 import { visibleError } from '../../utils/form-errors';
 
 /** Data entered in the login form. */
@@ -25,12 +26,12 @@ export class LoginForm {
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
   protected readonly form = this.formBuilder.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.pattern(EMAIL_ADDRESS_PATTERN)]],
     password: ['', [Validators.required]],
   });
 
   protected errorOf(field: 'email' | 'password'): string | null {
-    return visibleError(this.form.controls[field]);
+    return visibleError(this.form.controls[field], INVALID_EMAIL_ADDRESS_MESSAGE);
   }
 
   protected hideErrorWhileTyping(field: 'email' | 'password'): void {

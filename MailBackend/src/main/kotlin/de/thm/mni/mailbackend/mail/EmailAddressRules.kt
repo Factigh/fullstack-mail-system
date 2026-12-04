@@ -7,8 +7,11 @@ package de.thm.mni.mailbackend.mail
  */
 object EmailAddressRules {
 
-    /** An address has the form `local@domain` and contains no whitespace (rule A1). */
-    const val PATTERN = "^[^\\s@]+@[^\\s@]+$"
+    /**
+     * An address has the form `local@domain` without whitespace; the domain contains at least
+     * one dot; no part starts or ends with a dot; and no two dots follow each other (rule A1).
+     */
+    const val PATTERN = "^[^\\s@.]+(\\.[^\\s@.]+)*@[^\\s@.]+(\\.[^\\s@.]+)+$"
 
     /** An address has at most 254 characters (rule A2). */
     const val MAX_LENGTH = 254

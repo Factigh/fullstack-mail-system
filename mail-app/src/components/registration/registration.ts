@@ -7,6 +7,11 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import {
+  EMAIL_ADDRESS_MAX_LENGTH,
+  EMAIL_ADDRESS_PATTERN,
+  INVALID_EMAIL_ADDRESS_MESSAGE,
+} from '../../utils/email-address';
 import { visibleError } from '../../utils/form-errors';
 import { RegistrationData } from './registration-data';
 
@@ -46,7 +51,14 @@ export class Registration {
 
   protected readonly form = this.formBuilder.group(
     {
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+      email: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(EMAIL_ADDRESS_PATTERN),
+          Validators.maxLength(EMAIL_ADDRESS_MAX_LENGTH),
+        ],
+      ],
       firstName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
       lastName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
@@ -57,7 +69,9 @@ export class Registration {
 
   /** Returns the message for the rule that a field breaks, or `null` if nothing is shown. */
   protected errorOf(field: 'email' | 'firstName' | 'lastName' | 'password'): string | null {
-    return visibleError(this.form.controls[field], 'The name must not consist only of spaces.');
+    const patternMessage =
+      field === 'email' ? INVALID_EMAIL_ADDRESS_MESSAGE : 'The name must not consist only of spaces.';
+    return visibleError(this.form.controls[field], patternMessage);
   }
 
   /**
