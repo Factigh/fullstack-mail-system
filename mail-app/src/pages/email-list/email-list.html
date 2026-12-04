@@ -1,0 +1,24 @@
+<h1 class="title">{{ folder().label }}</h1>
+
+<section class="panel">
+  <div class="columns" aria-hidden="true">
+    <span>From</span>
+    <span>Subject</span>
+    <span></span>
+    <span>Status</span>
+    <span class="right">Created</span>
+  </div>
+
+  @for (email of result().data; track email.id) {
+    <app-email-row [email]="email" />
+  } @empty {
+    <p class="empty">There are no emails in this folder.</p>
+  }
+
+  <app-pagination
+    [page]="result().page"
+    [totalPages]="result().totalPages"
+    [totalElements]="result().totalElements"
+    (pageChange)="showPage($event)"
+  />
+</section>

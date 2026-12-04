@@ -1,0 +1,84 @@
+<h1 class="title">{{ title() }}</h1>
+
+<form class="panel form" [formGroup]="form" (ngSubmit)="save()">
+  <p class="hint top">Separate several addresses with commas.</p>
+
+  @for (field of addressFields; track field.name) {
+    <div class="field row">
+      <label [for]="field.name">{{ field.label }}</label>
+      <div>
+        <input
+          class="mono"
+          type="text"
+          [id]="field.name"
+          [formControlName]="field.name"
+          (focus)="hideErrorWhileTyping(field.name)"
+        />
+        @if (errorOf(field.name); as message) {
+          <p class="field-error">{{ message }}</p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (form.hasError('tooManyRecipients')) {
+    <p class="field-error">To, Cc, and Bcc together have at most 100 addresses.</p>
+  }
+
+  <div class="field row">
+    <label for="subject">Subject</label>
+    <div>
+      <input
+        id="subject"
+        type="text"
+        formControlName="subject"
+        (focus)="hideErrorWhileTyping('subject')"
+      />
+      @if (errorOf('subject'); as message) {
+        <p class="field-error">{{ message }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="content" class="sr-only">Text</label>
+    <textarea
+      id="content"
+      rows="14"
+      formControlName="content"
+      (focus)="hideErrorWhileTyping('content')"
+    ></textarea>
+    @if (errorOf('content'); as message) {
+      <p class="field-error">{{ message }}</p>
+    }
+  </div>
+
+  <section class="attachments">
+    <div class="attachments-head">
+      <h2>Attachments</h2>
+      <label class="button file-button">
+        Add files
+        <input type="file" multiple (change)="addFiles($event)" />
+      </label>
+    </div>
+    <app-attachment-list
+      [attachments]="attachments()"
+      [removable]="true"
+      (remove)="removeAttachment($event)"
+    />
+    @if (attachmentError(); as message) {
+      <p class="field-error">{{ message }}</p>
+    }
+  </section>
+
+  <div class="actions">
+    @if (form.hasError('noRecipient')) {
+      <p class="hint">Add at least one recipient in To, Cc, or Bcc.</p>
+    }
+    <span class="spacer"></span>
+    <button class="button" type="button" (click)="cancel()">Cancel</button>
+    <button class="button button-primary" type="submit" [disabled]="form.invalid">
+      Save draft
+    </button>
+  </div>
+</form>

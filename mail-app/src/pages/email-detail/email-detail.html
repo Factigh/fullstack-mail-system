@@ -1,0 +1,93 @@
+@if (email(); as email) {
+  <div class="toolbar">
+    <button class="button" type="button" (click)="goBack()">Back</button>
+    <span class="spacer"></span>
+    @if (editable()) {
+      <a class="button" [routerLink]="['/emails', email.id, 'edit']">Edit</a>
+      <button class="button button-primary" type="button" (click)="send()">
+        {{ email.status === 'error' ? 'Send again' : 'Send' }}
+      </button>
+    }
+    @if (confirmingDelete()) {
+      <span class="confirm">Delete this email permanently?</span>
+      <button class="button button-danger" type="button" (click)="delete()">Delete</button>
+      <button class="button" type="button" (click)="confirmingDelete.set(false)">Keep</button>
+    } @else {
+      <button class="button button-danger" type="button" (click)="confirmingDelete.set(true)">
+        Delete
+      </button>
+    }
+  </div>
+
+  @if (lastAttempt(); as attempt) {
+    <p class="notice" [class.failed]="attempt.outcome === 'failed'">
+      @if (attempt.outcome === 'succeeded') {
+        The email was sent.
+      } @else {
+        The email could not be sent: {{ attempt.failureReason }}
+      }
+    </p>
+  }
+
+  <article class="panel email">
+    <header class="head">
+      <h1 class="subject">{{ email.subject }}</h1>
+      <app-status-badge [status]="email.status" [source]="email.source" />
+    </header>
+
+    <dl class="addresses">
+      <dt>From</dt>
+      <dd class="mono">{{ email.from }}</dd>
+      <dt>To</dt>
+      <dd class="mono">{{ email.to.join(', ') || '–' }}</dd>
+      @if (email.cc.length > 0) {
+        <dt>Cc</dt>
+        <dd class="mono">{{ email.cc.join(', ') }}</dd>
+      }
+      @if (email.bcc.length > 0) {
+        <dt>Bcc</dt>
+        <dd class="mono">{{ email.bcc.join(', ') }}</dd>
+      }
+      @if (email.replyTo.length > 0) {
+        <dt>Reply-To</dt>
+        <dd class="mono">{{ email.replyTo.join(', ') }}</dd>
+      }
+    </dl>
+
+    <div class="content">{{ email.content }}</div>
+
+    <section class="section">
+      <h2>Attachments</h2>
+      <app-attachment-list [attachments]="email.attachments" />
+    </section>
+
+    <footer class="dates mono">
+      <span>Created {{ email.createdAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+      <span>Updated {{ email.updatedAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+      @if (email.sentAt) {
+        <span>Sent {{ email.sentAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+      }
+    </footer>
+  </article>
+
+  @if (email.source === 'intern') {
+    <section class="panel attempts">
+      <h2>Send attempts</h2>
+      <ul>
+        @for (attempt of transmissions(); track attempt.id) {
+          <li class="attempt">
+            <span class="outcome" [class.failed]="attempt.outcome === 'failed'">
+              {{ attempt.outcome === 'succeeded' ? 'Succeeded' : 'Failed' }}
+            </span>
+            <span class="mono">{{ attempt.attemptedAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+            @if (attempt.failureReason) {
+              <span class="reason">{{ attempt.failureReason }}</span>
+            }
+          </li>
+        } @empty {
+          <li class="none">This email was not sent yet.</li>
+        }
+      </ul>
+    </section>
+  }
+}

@@ -1,0 +1,15 @@
+<ul class="list">
+  @for (attachment of attachments(); track attachment.id) {
+    <li class="item">
+      <span class="name">{{ attachment.fileName }}</span>
+      <span class="meta mono">{{ attachment.mimeType }} · {{ formatFileSize(attachment.size) }}</span>
+      @if (removable()) {
+        <button class="button remove" type="button" (click)="remove.emit(attachment)">
+          Remove
+        </button>
+      }
+    </li>
+  } @empty {
+    <li class="empty">No attachments.</li>
+  }
+</ul>

@@ -1,1 +1,224 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Global styles: colors, fonts, and the form elements that all pages share.
+ * Component styles only add layout for their own component.
+ */
+
+:root {
+  /* Surfaces */
+  --paper: #faf6f1;
+  --surface: #ffffff;
+  --line: #e6ddd3;
+  --line-strong: #d3c7ba;
+
+  /* Text */
+  --ink: #241b1d;
+  --muted: #74676a;
+
+  /* Accent: bordeaux */
+  --accent: #7a2333;
+  --accent-strong: #5f1826;
+  --accent-soft: #f5e6e6;
+
+  /* Sidebar */
+  --night: #2a1c20;
+  --night-raised: #3d2a2f;
+  --night-text: #f1e7e2;
+  --night-muted: #b8a6a5;
+  --night-highlight: #e9b9a2;
+
+  /* Status colors: text on a light background */
+  --draft: #6f6359;
+  --draft-bg: #efe9e2;
+  --sent: #2e6b45;
+  --sent-bg: #e2efe5;
+  --failed: #b0500f;
+  --failed-bg: #fbeadb;
+  --received: #2c4a6e;
+  --received-bg: #e3eaf3;
+
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius: 4px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Form elements */
+
+label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: var(--failed);
+  font-size: 13px;
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+}
+
+.button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.button-primary:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+
+.button-danger {
+  border-color: var(--failed);
+  color: var(--failed);
+}
+
+.button:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* Pages without the mailbox frame (login, registration, not found) */
+
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px 16px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.auth-brand::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--night-highlight);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.auth-switch {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* White area that holds a list or a form */
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}

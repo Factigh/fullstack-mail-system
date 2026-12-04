@@ -1,0 +1,85 @@
+.title {
+  margin-bottom: 16px;
+  font-size: 24px;
+}
+
+.form {
+  max-width: 860px;
+  padding: 24px;
+}
+
+.top {
+  margin: 0 0 14px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.row label {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.attachments {
+  margin-top: 8px;
+}
+
+.attachments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+h2 {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.file-button {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.file-button input {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.actions .hint {
+  margin: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

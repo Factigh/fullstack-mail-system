@@ -1,0 +1,67 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(150px, 240px) 1fr 40px 84px 110px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--accent-soft);
+}
+
+.from,
+.subject {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.subject {
+  font-weight: 500;
+}
+
+.attachments {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+}
+
+.date {
+  color: var(--muted);
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+  }
+
+  .from {
+    grid-column: 1;
+  }
+
+  .subject {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .attachments {
+    display: none;
+  }
+
+  .date {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  app-status-badge {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

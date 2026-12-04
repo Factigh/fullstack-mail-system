@@ -1,0 +1,22 @@
+<a class="row" [routerLink]="['/emails', email().id]">
+  <span class="from mono">{{ email().from }}</span>
+  <span class="subject">{{ email().subject }}</span>
+  <span class="attachments mono">
+    @if (email().attachmentCount > 0) {
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+        <path
+          d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5.2 5.2a4.2 4.2 0 0 0 6 6L14 9"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.3"
+          stroke-linecap="round"
+        />
+      </svg>
+      {{ email().attachmentCount }}
+    }
+  </span>
+  <app-status-badge [status]="email().status" [source]="email().source" />
+  <time class="date mono" [attr.datetime]="email().createdAt">
+    {{ email().createdAt | date: 'dd MMM, HH:mm' }}
+  </time>
+</a>

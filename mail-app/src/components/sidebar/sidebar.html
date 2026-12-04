@@ -1,0 +1,28 @@
+<aside class="sidebar">
+  <a class="brand" routerLink="/emails">
+    <span class="mark" aria-hidden="true"></span>
+    MailSystem
+  </a>
+
+  <a class="button button-primary new" routerLink="/emails/new">New email</a>
+
+  <nav aria-label="Folders">
+    <ul class="folders">
+      @for (folder of folders; track folder.key) {
+        <li>
+          <a
+            class="folder"
+            [class.active]="activeFolder() === folder.key"
+            routerLink="/emails"
+            [queryParams]="folder.key === 'all' ? {} : { folder: folder.key }"
+          >
+            {{ folder.label }}
+            @if (countOf(folder); as count) {
+              <span class="count mono" [class.alert]="folder.key === 'failed'">{{ count }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+</aside>

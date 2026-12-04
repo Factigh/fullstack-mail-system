@@ -7,6 +7,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { visibleError } from '../../utils/form-errors';
 import { RegistrationData } from './registration-data';
 
 /**
@@ -29,9 +30,7 @@ const notBlank = Validators.pattern(/.*\S.*/);
  * data: it notifies its parent with the `register` event, and the parent decides.
  * The limits follow the user rules U1 to U3 in `domain.md`.
  *
- * A message is only shown for a rule that the input really breaks: an empty field shows no
- * message (the disabled button already shows that the form is incomplete), and a message
- * appears only after the user left the field, not while typing.
+ * A message is only shown for a rule that the input really breaks, see `visibleError`.
  */
 @Component({
   imports: [ReactiveFormsModule],
@@ -56,29 +55,9 @@ export class Registration {
     { validators: passwordsMatch },
   );
 
-  /**
-   * Returns the message for the rule that a field breaks, or `null` if there is nothing to show.
-   * Nothing is shown while the field is empty or while the user has not left it yet.
-   */
+  /** Returns the message for the rule that a field breaks, or `null` if nothing is shown. */
   protected errorOf(field: 'email' | 'firstName' | 'lastName' | 'password'): string | null {
-    const control = this.form.controls[field];
-    if (control.value === '' || !control.touched || control.valid) {
-      return null;
-    }
-    const errors = control.errors ?? {};
-    if (errors['maxlength']) {
-      return `At most ${errors['maxlength'].requiredLength} characters are allowed.`;
-    }
-    if (errors['minlength']) {
-      return `At least ${errors['minlength'].requiredLength} characters are required.`;
-    }
-    if (errors['email']) {
-      return 'This is not a valid e-mail address.';
-    }
-    if (errors['pattern']) {
-      return 'The name must not consist only of spaces.';
-    }
-    return 'The value is invalid.';
+    return visibleError(this.form.controls[field], 'The name must not consist only of spaces.');
   }
 
   /**

@@ -1,17 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Home } from './home';
+import { AttachmentList } from './attachment-list';
 
-describe('Home', () => {
-  let component: Home;
-  let fixture: ComponentFixture<Home>;
+describe('AttachmentList', () => {
+  let component: AttachmentList;
+  let fixture: ComponentFixture<AttachmentList>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Home],
+      imports: [AttachmentList],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Home);
+    fixture = TestBed.createComponent(AttachmentList);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('attachments', []);
     await fixture.whenStable();
   });
 

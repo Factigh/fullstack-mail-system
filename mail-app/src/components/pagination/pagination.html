@@ -1,0 +1,26 @@
+<nav class="pagination" aria-label="Pages">
+  <span class="info">
+    {{ totalElements() }} {{ totalElements() === 1 ? 'email' : 'emails' }}
+    @if (totalPages() > 1) {
+      · page {{ page() + 1 }} of {{ totalPages() }}
+    }
+  </span>
+  @if (totalPages() > 1) {
+    <button
+      class="button"
+      type="button"
+      [disabled]="page() === 0"
+      (click)="pageChange.emit(page() - 1)"
+    >
+      Previous
+    </button>
+    <button
+      class="button"
+      type="button"
+      [disabled]="page() + 1 >= totalPages()"
+      (click)="pageChange.emit(page() + 1)"
+    >
+      Next
+    </button>
+  }
+</nav>
