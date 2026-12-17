@@ -1,30 +1,46 @@
+/*
+ * Quiet status label: a small square marker followed by plain text, without a box.
+ * Only "Failed" is emphasized, because it is the only state that needs action.
+ */
+
 .badge {
-  display: inline-block;
-  min-width: 72px;
-  padding: 1px 8px;
-  border-radius: var(--radius);
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
 }
 
 .draft {
-  background: var(--draft-bg);
-  color: var(--draft);
+  color: var(--muted);
 }
 
-.sent {
-  background: var(--sent-bg);
-  color: var(--sent);
+.draft::before {
+  border: 1.5px solid var(--muted);
+}
+
+.sent::before {
+  background: var(--ink);
 }
 
 .failed {
-  background: var(--failed-bg);
-  color: var(--failed);
+  color: var(--accent);
+  font-weight: 500;
 }
 
-.received {
-  background: var(--received-bg);
-  color: var(--received);
+.failed::before {
+  background: var(--accent);
+}
+
+.received::before {
+  background: #c0905f;
 }
