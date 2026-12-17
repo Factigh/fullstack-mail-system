@@ -1,6 +1,20 @@
 package de.thm.mni.mailbackend.mail.api
 
+import de.thm.mni.mailbackend.framework.error.BadRequestResponse
+import de.thm.mni.mailbackend.framework.error.ConflictResponse
+import de.thm.mni.mailbackend.framework.error.ContentTooLargeResponse
+import de.thm.mni.mailbackend.framework.error.DefaultApiErrors
+import de.thm.mni.mailbackend.framework.error.NotFoundResponse
+import de.thm.mni.mailbackend.framework.error.UnprocessableEntityResponse
+import de.thm.mni.mailbackend.framework.error.UnsupportedMediaTypeResponse
 import de.thm.mni.mailbackend.mail.AttachmentService
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.core.io.InputStreamResource
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
@@ -28,8 +42,10 @@ import java.util.UUID
  *
  * @property attachmentService business logic for attachments, injected by Spring
  */
+@Tag(name = "Attachments")
+@DefaultApiErrors
 @RestController
-@RequestMapping("/api/v1/emails/{emailId}/attachments")
+@RequestMapping("/api/v1/emails/{emailId}/attachments", produces = [MediaType.APPLICATION_JSON_VALUE])
 class AttachmentRestApi(private val attachmentService: AttachmentService) {
 
     /**
@@ -38,22 +54,53 @@ class AttachmentRestApi(private val attachmentService: AttachmentService) {
      * @param emailId identifier of the email
      * @return the attachment metadata; an unknown email answers `404`
      */
+    @Operation(
+        operationId = "listAttachments",
+        summary = "List the attachment metadata of an email",
+        description = "Returns the metadata of all attachments of an email, in upload order.",
+    )
+    @ApiResponse(responseCode = "200", description = "The attachment metadata.")
+    @BadRequestResponse
+    @NotFoundResponse
     @GetMapping
-    fun listAttachments(@PathVariable emailId: UUID): List<AttachmentMetadata> =
+    fun listAttachments(
+        @Parameter(description = "Identifier of the email.") @PathVariable emailId: UUID,
+    ): List<AttachmentMetadata> =
         attachmentService.list(emailId).map { it.toMetadata() }
 
     /**
      * Uploads one file as `multipart/form-data` in the part named `file`.
+     *
+     * `@ResponseStatus` has no effect at runtime here, but tells springdoc that the success
+     * code is `201`.
      *
      * @param emailId identifier of the email
      * @param file the uploaded file
      * @return `201 Created` with the metadata and a `Location` header; a sent email answers `409`,
      * a broken rule `422`, a file that is too large `413`
      */
+    @Operation(
+        operationId = "uploadAttachment",
+        summary = "Upload one attachment",
+        description = "Adds one file to a draft or failed email. An email has at most 10 attachments; " +
+            "a file has at most 10 MB, all attachments together at most 25 MB. Empty files are rejected.",
+    )
+    @ApiResponse(
+        responseCode = "201",
+        description = "The metadata of the stored attachment.",
+        headers = [Header(name = "Location", description = "Path of the created attachment metadata.")],
+    )
+    @BadRequestResponse
+    @NotFoundResponse
+    @ConflictResponse
+    @ContentTooLargeResponse
+    @UnsupportedMediaTypeResponse
+    @UnprocessableEntityResponse
     @PostMapping(consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    @ResponseStatus(HttpStatus.CREATED)
     fun uploadAttachment(
-        @PathVariable emailId: UUID,
-        @RequestParam("file") file: MultipartFile,
+        @Parameter(description = "Identifier of the email.") @PathVariable emailId: UUID,
+        @Parameter(description = "The file to attach.") @RequestParam("file") file: MultipartFile,
     ): ResponseEntity<AttachmentMetadata> {
         val attachment = attachmentService.add(emailId, file.toUpload())
         return ResponseEntity
@@ -68,10 +115,18 @@ class AttachmentRestApi(private val attachmentService: AttachmentService) {
      * @param attachmentId identifier of the attachment
      * @return the metadata; an attachment of another email answers `404`
      */
+    @Operation(
+        operationId = "getAttachmentMetadata",
+        summary = "Read the metadata of one attachment",
+        description = "Returns the file name, MIME type, and size of one attachment, but not its content.",
+    )
+    @ApiResponse(responseCode = "200", description = "The attachment metadata.")
+    @BadRequestResponse
+    @NotFoundResponse
     @GetMapping("/{attachmentId}")
     fun getAttachmentMetadata(
-        @PathVariable emailId: UUID,
-        @PathVariable attachmentId: UUID,
+        @Parameter(description = "Identifier of the email.") @PathVariable emailId: UUID,
+        @Parameter(description = "Identifier of the attachment.") @PathVariable attachmentId: UUID,
     ): AttachmentMetadata =
         attachmentService.get(emailId, attachmentId).toMetadata()
 
@@ -79,14 +134,38 @@ class AttachmentRestApi(private val attachmentService: AttachmentService) {
      * Downloads the bytes of one attachment. The headers carry the MIME type, the file name,
      * and the size.
      *
+     * The mapping produces any media type, because the response has the MIME type of the file.
+     *
      * @param emailId identifier of the email
      * @param attachmentId identifier of the attachment
      * @return the file content
      */
-    @GetMapping("/{attachmentId}/content")
+    @Operation(
+        operationId = "downloadAttachmentContent",
+        summary = "Download the file of one attachment",
+        description = "Returns the bytes of the file. `Content-Type` is the MIME type of the attachment, " +
+            "`Content-Disposition` carries the original file name.",
+    )
+    @ApiResponse(
+        responseCode = "200",
+        description = "The file content.",
+        headers = [
+            Header(name = "Content-Disposition", description = "`attachment` with the original file name."),
+            Header(name = "Content-Length", description = "Size of the file in bytes."),
+        ],
+        content = [
+            Content(
+                mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                schema = Schema(type = "string", format = "binary"),
+            ),
+        ],
+    )
+    @BadRequestResponse
+    @NotFoundResponse
+    @GetMapping("/{attachmentId}/content", produces = [MediaType.ALL_VALUE])
     fun downloadAttachmentContent(
-        @PathVariable emailId: UUID,
-        @PathVariable attachmentId: UUID,
+        @Parameter(description = "Identifier of the email.") @PathVariable emailId: UUID,
+        @Parameter(description = "Identifier of the attachment.") @PathVariable attachmentId: UUID,
     ): ResponseEntity<InputStreamResource> {
         val content = attachmentService.openContent(emailId, attachmentId)
         val attachment = content.attachment
@@ -107,11 +186,20 @@ class AttachmentRestApi(private val attachmentService: AttachmentService) {
      * @param emailId identifier of the email
      * @param attachmentId identifier of the attachment
      */
+    @Operation(
+        operationId = "deleteAttachment",
+        summary = "Delete one attachment",
+        description = "Deletes the attachment and its file from a draft or failed email.",
+    )
+    @ApiResponse(responseCode = "204", description = "The attachment was deleted.")
+    @BadRequestResponse
+    @NotFoundResponse
+    @ConflictResponse
     @DeleteMapping("/{attachmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteAttachment(
-        @PathVariable emailId: UUID,
-        @PathVariable attachmentId: UUID,
+        @Parameter(description = "Identifier of the email.") @PathVariable emailId: UUID,
+        @Parameter(description = "Identifier of the attachment.") @PathVariable attachmentId: UUID,
     ) {
         attachmentService.delete(emailId, attachmentId)
     }
