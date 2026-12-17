@@ -8,6 +8,7 @@ import de.thm.mni.mailbackend.mail.TransmissionService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
@@ -76,8 +77,15 @@ class TransmissionRestApi(private val transmissionService: TransmissionService) 
     )
     @ApiResponse(
         responseCode = "201",
-        description = "The attempt was made. Check `outcome`: a rejected email is also answered with `201`.",
-        headers = [Header(name = "Location", description = "Path of the created send attempt.")],
+        description = "The attempt was made. Check `outcome`: a failed attempt is also answered with `201`.",
+        headers = [
+            Header(
+                name = "Location",
+                description = "Path of the created send attempt.",
+                required = true,
+                schema = Schema(type = "string", format = "uri-reference"),
+            ),
+        ],
     )
     @BadRequestResponse
     @NotFoundResponse

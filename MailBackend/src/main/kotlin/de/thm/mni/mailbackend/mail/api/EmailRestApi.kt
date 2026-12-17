@@ -10,6 +10,7 @@ import de.thm.mni.mailbackend.mail.EmailService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -96,12 +97,19 @@ class EmailRestApi(private val emailService: EmailService) {
         operationId = "createEmail",
         summary = "Create an email as draft",
         description = "Creates an email with the status `draft` and the source `intern`. " +
-            "If `from` is omitted, the address of the current user is used.",
+            "If `from` is omitted, the address of the current user is used; another address is rejected (`422`).",
     )
     @ApiResponse(
         responseCode = "201",
         description = "The created email.",
-        headers = [Header(name = "Location", description = "Path of the created email.")],
+        headers = [
+            Header(
+                name = "Location",
+                description = "Path of the created email.",
+                required = true,
+                schema = Schema(type = "string", format = "uri-reference"),
+            ),
+        ],
     )
     @BadRequestResponse
     @UnsupportedMediaTypeResponse

@@ -2,6 +2,7 @@ package de.thm.mni.mailbackend.mail.api
 
 import de.thm.mni.mailbackend.mail.Email
 import de.thm.mni.mailbackend.mail.EmailMessage
+import de.thm.mni.mailbackend.mail.EmailRuleViolationException
 import de.thm.mni.mailbackend.mail.EmailSource
 import de.thm.mni.mailbackend.mail.EmailStatus
 import de.thm.mni.mailbackend.utils.PageResult
@@ -16,12 +17,19 @@ import de.thm.mni.mailbackend.utils.PageResult
 /**
  * Converts a create or update request into the writable part of a domain email.
  *
- * @param defaultFrom sender address used if the request has no `from`
+ * The sender is always the current user: an omitted `from` is replaced by their address, and a
+ * different address is rejected, so nobody can send in the name of somebody else.
+ *
+ * @param currentUserEmail address of the current user
  * @return the writable part of the email
+ * @throws EmailRuleViolationException if `from` is another address (answered with `422`)
  */
-fun EmailCreate.toMessage(defaultFrom: String): EmailMessage =
-    EmailMessage(
-        from = from ?: defaultFrom,
+fun EmailCreate.toMessage(currentUserEmail: String): EmailMessage {
+    if (from != null && !from.equals(currentUserEmail, ignoreCase = true)) {
+        throw EmailRuleViolationException("from must be the address of the current user.")
+    }
+    return EmailMessage(
+        from = currentUserEmail,
         to = to,
         cc = cc,
         bcc = bcc,
@@ -29,6 +37,7 @@ fun EmailCreate.toMessage(defaultFrom: String): EmailMessage =
         subject = subject,
         content = content,
     )
+}
 
 /** Converts a domain email into the detailed API representation, including attachment metadata. */
 fun Email.toDetail(): EmailDetail =

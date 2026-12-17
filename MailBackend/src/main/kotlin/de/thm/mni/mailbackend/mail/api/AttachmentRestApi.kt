@@ -88,7 +88,14 @@ class AttachmentRestApi(private val attachmentService: AttachmentService) {
     @ApiResponse(
         responseCode = "201",
         description = "The metadata of the stored attachment.",
-        headers = [Header(name = "Location", description = "Path of the created attachment metadata.")],
+        headers = [
+            Header(
+                name = "Location",
+                description = "Path of the created attachment metadata.",
+                required = true,
+                schema = Schema(type = "string", format = "uri-reference"),
+            ),
+        ],
     )
     @BadRequestResponse
     @NotFoundResponse
@@ -148,14 +155,14 @@ class AttachmentRestApi(private val attachmentService: AttachmentService) {
     )
     @ApiResponse(
         responseCode = "200",
-        description = "The file content.",
+        description = "The file content. Its media type is the MIME type of the attachment.",
         headers = [
             Header(name = "Content-Disposition", description = "`attachment` with the original file name."),
             Header(name = "Content-Length", description = "Size of the file in bytes."),
         ],
         content = [
             Content(
-                mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                mediaType = MediaType.ALL_VALUE,
                 schema = Schema(type = "string", format = "binary"),
             ),
         ],

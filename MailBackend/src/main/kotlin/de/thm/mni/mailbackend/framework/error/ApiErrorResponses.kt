@@ -39,12 +39,23 @@ annotation class DefaultApiErrors
 @Retention(AnnotationRetention.RUNTIME)
 @ApiResponse(
     responseCode = "400",
-    description = "The request cannot be read: malformed JSON, a missing or `null` property, an unknown property, or an invalid parameter.",
+    description = "The request cannot be read: malformed JSON, a missing or `null` property, an unknown property, or an invalid path or query parameter.",
     content = [
         Content(
             mediaType = PROBLEM_JSON,
             schema = Schema(implementation = ProblemResponse::class),
-            examples = [ExampleObject(value = """{"title": "BadRequest", "status": 400, "detail": "The parameter 'emailId' has an invalid value.", "instance": "/api/v1/emails/not-a-uuid"}""")],
+            examples = [
+                ExampleObject(
+                    name = "invalidParameter",
+                    summary = "A path parameter that is not a UUID",
+                    value = """{"title": "BadRequest", "status": 400, "detail": "The parameter 'emailId' has an invalid value.", "instance": "/api/v1/emails/not-a-uuid"}""",
+                ),
+                ExampleObject(
+                    name = "unreadableBody",
+                    summary = "A request body with an unknown property",
+                    value = """{"title": "BadRequest", "status": 400, "detail": "The request body could not be read. Check the JSON syntax, the property names, and the required properties.", "instance": "/api/v1/emails"}""",
+                ),
+            ],
         ),
     ],
 )

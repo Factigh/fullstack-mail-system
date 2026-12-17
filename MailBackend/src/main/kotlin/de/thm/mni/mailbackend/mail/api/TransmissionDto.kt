@@ -49,6 +49,9 @@ data class TransmissionDto(
     val outcome: TransmissionOutcomeDto,
     @field:Schema(description = "Time of the attempt.", example = "2026-12-01T18:13:00+01:00")
     val attemptedAt: OffsetDateTime,
-    @field:Schema(description = "Why the attempt failed, `null` if it succeeded.")
+    @field:Schema(
+        description = "Why the attempt failed, `null` if it succeeded. Always present.",
+        requiredMode = Schema.RequiredMode.REQUIRED,
+    )
     val failureReason: String?,
 )

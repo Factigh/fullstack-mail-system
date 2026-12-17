@@ -27,6 +27,7 @@ import jakarta.validation.constraints.Size
     description = "Writable data of an email. At least one address is required in `to`, `cc`, or `bcc`; " +
         "`to`, `cc`, and `bcc` together have at most 100 addresses. Unknown properties and `null` values " +
         "are rejected.",
+    additionalProperties = Schema.AdditionalPropertiesValue.FALSE,
     example = """{
   "to": ["maria.schmidt@mni.thm.de", "jonas.weber@mni.thm.de"],
   "cc": ["lena.fischer@mni.thm.de"],
@@ -39,7 +40,8 @@ import jakarta.validation.constraints.Size
 @AtLeastOneRecipient
 data class EmailCreate(
     @field:Schema(
-        description = "Sender address. If omitted, the address of the current user is used.",
+        description = "Sender address. If omitted, the address of the current user is used. " +
+            "Another address is rejected (`422`).",
         example = "alex.becker@mni.thm.de",
     )
     @field:Pattern(regexp = EmailAddressRules.PATTERN, message = "Has to be a valid email address.")

@@ -69,7 +69,11 @@ data class EmailDetail(
     val createdAt: OffsetDateTime,
     @field:Schema(description = "Time the email was last changed.", example = "2026-12-01T18:13:00+01:00")
     val updatedAt: OffsetDateTime,
-    @field:Schema(description = "Time the email was sent successfully, `null` while it was not sent.", example = "2026-12-01T18:13:00+01:00")
+    @field:Schema(
+        description = "Time the email was sent successfully, `null` while it was not sent. Always present.",
+        example = "2026-12-01T18:13:00+01:00",
+        requiredMode = Schema.RequiredMode.REQUIRED,
+    )
     val sentAt: OffsetDateTime?,
     @field:ArraySchema(arraySchema = Schema(description = "Metadata of all attachments, in upload order.", example = "[]"))
     val attachments: List<AttachmentMetadata>,

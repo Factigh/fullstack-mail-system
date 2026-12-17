@@ -1,6 +1,6 @@
 openapi: 3.1.1
 info:
-  title: Email API
+  title: Mail System API
   version: 1.0.0
   description: |
     API contract for the web mail system of the semester project.
@@ -40,14 +40,14 @@ info:
 
     | Status | Meaning in this API |
     |---|---|
-    | 400 | The request cannot be read: malformed JSON, wrong types, missing required properties, explicit `null`, unknown or server-controlled properties, or an invalid query parameter (pagination or filter). |
+    | 400 | The request cannot be read: malformed JSON, wrong types, missing required properties, explicit `null`, unknown or server-controlled properties, a path parameter that is not a UUID, or an invalid query parameter (pagination or filter). |
     | 401 | Missing or invalid token. |
     | 404 | Unknown resource, or a resource of another user. |
     | 405 | HTTP method not supported for the path. |
     | 409 | The request is valid but conflicts with the current state, for example the email is already sent. |
     | 413 | An uploaded file or the attachments of an email exceed the size limit. |
     | 415 | Unsupported request media type. |
-    | 422 | The request body was read, but its values violate a rule: no recipient, blank subject or content, invalid address, too many entries, values too long. |
+    | 422 | The request body was read, but its values violate a rule: no recipient, blank subject or content, invalid address, too many entries, values too long, or a `from` that is not the address of the current user. |
     | 500 | Unexpected error in the server. The response never exposes internal details such as stack traces. |
 
     ## Processing model of sending
@@ -284,6 +284,8 @@ paths:
                         fileName: figures.png
                         mimeType: image/png
                         size: 120554
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -347,6 +349,8 @@ paths:
       responses:
         '204':
           description: The email and its attachments were deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -373,6 +377,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Transmission'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -433,6 +439,8 @@ paths:
                     outcome: failed
                     attemptedAt: '2026-11-06T09:31:00+01:00'
                     failureReason: The mail server did not accept the message.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -458,6 +466,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Transmission'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -483,6 +493,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AttachmentMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -567,6 +579,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AttachmentMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -584,6 +598,8 @@ paths:
       responses:
         '204':
           description: The attachment was deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -631,6 +647,8 @@ paths:
               schema:
                 type: string
                 contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -974,7 +992,7 @@ components:
         failureReason:
           description: Why the attempt failed, `null` if it succeeded.
           type: [string, 'null']
-          maxLength: 500
+          maxLength: 1000
     FieldError:
       type: object
       required: [detail, pointer]
@@ -1009,7 +1027,8 @@ components:
     BadRequest:
       description: |
         The request cannot be read: malformed JSON, wrong types, missing required properties, explicit
-        `null`, unknown or server-controlled properties, or an invalid query parameter.
+        `null`, unknown or server-controlled properties, a path parameter that is not a UUID, or an
+        invalid query parameter.
       content:
         application/problem+json:
           schema:
@@ -1019,8 +1038,14 @@ components:
               value:
                 title: BadRequest
                 status: 400
-                detail: The query parameter 'size' must be between 1 and 100.
+                detail: One or more request parameters are invalid.
                 instance: /api/v1/emails
+            invalidPathParameter:
+              value:
+                title: BadRequest
+                status: 400
+                detail: The parameter 'emailId' has an invalid value.
+                instance: /api/v1/emails/not-a-uuid
     Unauthorized:
       description: The token is missing, invalid, or expired.
       content:
