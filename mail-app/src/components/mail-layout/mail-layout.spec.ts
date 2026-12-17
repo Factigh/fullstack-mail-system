@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { testProviders } from '../../testing/test-providers';
 import { MailLayout } from './mail-layout';
 
 describe('MailLayout', () => {
@@ -9,12 +10,14 @@ describe('MailLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MailLayout],
-      providers: [provideRouter([])],
+      providers: testProviders,
     }).compileComponents();
 
     fixture = TestBed.createComponent(MailLayout);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    // The sidebar asks for its counts; they are not needed in this test.
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).match(() => true);
   });
 
   it('should create', () => {

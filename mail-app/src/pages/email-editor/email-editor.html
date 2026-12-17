@@ -1,5 +1,9 @@
 <h1 class="title">{{ title() }}</h1>
 
+@if (loading()) {
+  <p class="hint">Loading…</p>
+}
+
 <form class="panel form" [formGroup]="form" (ngSubmit)="save()">
   <p class="hint top">Separate several addresses with commas.</p>
 
@@ -71,14 +75,18 @@
     }
   </section>
 
+  @if (saveError(); as message) {
+    <p class="notice-error">{{ message }}</p>
+  }
+
   <div class="actions">
     @if (form.hasError('noRecipient')) {
       <p class="hint">Add at least one recipient in To, Cc, or Bcc.</p>
     }
     <span class="spacer"></span>
     <button class="button" type="button" (click)="cancel()">Cancel</button>
-    <button class="button button-primary" type="submit" [disabled]="form.invalid">
-      Save draft
+    <button class="button button-primary" type="submit" [disabled]="form.invalid || saving()">
+      {{ saving() ? 'Saving…' : 'Save draft' }}
     </button>
   </div>
 </form>

@@ -27,6 +27,9 @@ server:
 mail:
   attachments:
     directory: data/attachments
+  demo-data:
+    # Fills the empty database with example emails on startup (DemoDataInitializer).
+    enabled: true
 logging:
   level:
     org.hibernate.SQL: DEBUG

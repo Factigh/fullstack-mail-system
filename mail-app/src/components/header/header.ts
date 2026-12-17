@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CURRENT_USER_EMAIL } from '../../services/sample-emails';
+import { CURRENT_USER_EMAIL } from '../../services/current-user';
 
 /** Top bar of the mailbox with the logged-in user and the "Log out" link. */
 @Component({

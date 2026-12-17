@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { testProviders } from '../../testing/test-providers';
 import { EmailEditorPage } from './email-editor';
 
 describe('EmailEditorPage', () => {
@@ -9,7 +9,7 @@ describe('EmailEditorPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EmailEditorPage],
-      providers: [provideRouter([])],
+      providers: testProviders,
     }).compileComponents();
 
     fixture = TestBed.createComponent(EmailEditorPage);

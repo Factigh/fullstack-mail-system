@@ -122,3 +122,57 @@ This project already followed the first steps: `docs/api/openapi.yaml` was desig
 6. **Generate clients.** Clients, such as the Angular service of this project, are generated from the generated specification, because it describes what the server really does.
 
 This way, nobody has to keep the two specifications in sync by hand: the comparison shows every divergence automatically, and the design stays a plan that the implementation is checked against.
+
+# 2 Communication with the Backend
+
+## Choice: a client generated from the OpenAPI specification (approach 4)
+
+The Angular client talks to the backend through code that `ng-openapi` generates from the specification of the backend. The generated code is wrapped by the hand-written `EmailService`, which is the only class the components use.
+
+| Approach | Why it was (not) chosen |
+|---|---|
+| 1. `fetch` directly | Not integrated with Angular: no interceptors, no shared error handling, no cancellation. |
+| 2. Hand-written `HttpClient` calls | Works, but every one of the 13 operations, every type, and every path would be written and kept in sync by hand. A typo in a path or a field name is only found at runtime. |
+| 3. `httpResource` | Good for reading data in components, but the mail system also writes a lot (create, update, send, upload, delete), and the types and paths would still be written by hand. |
+| **4. Generated client** | Types and paths come from the specification, so the client cannot drift from the backend unnoticed. The exercise calls it "the most efficient and error-free approach, if the OpenAPI is well-defined". Part 1 made the specification well-defined. |
+
+The drawback named in the exercise, losing manual changes when the client is regenerated, is avoided by a simple rule: **the generated code in `src/api` is never edited by hand.** Everything that belongs to the application lives outside of it:
+
+- `src/services/email.service.ts` uses the generated `EmailsService`, `TransmissionsService`, and `AttachmentsService`. It adds what the generator cannot know: the folder filters, the sidebar counts, the rule which emails are editable, the file download, and a `changes` signal that tells the pages to load their data again after every change.
+- `src/models/email.ts` re-exports the generated types under the names the components already used (for example `EmailCreate` as `EmailDraft`), so the components did not need to change their imports.
+- `src/utils/http-errors.ts` turns an error response (`application/problem+json`) into the message shown to the user, using its `detail`.
+
+Reading data in the pages uses `rxResource` (stable in Angular 22) on top of the generated services. This gives loading, error, and reload states without writing them by hand, so the idea of approach 3 is still used where it fits.
+
+### Origin of truth
+
+The client is generated from the specification the **backend** generates (`/v3/api-docs`), not from the design in `docs/api/openapi.yaml`. As explained in 1.5, the generated specification describes what the server really does; the design may contain planned changes that are not implemented yet. This is step 6 of the workflow in 1.6.
+
+## Connection to the backend: development proxy
+
+The client calls the API with relative paths (`/api/v1/...`), as slide 165 recommends for a frontend and backend on the same domain. During development the Angular dev server runs on port 4200 and the backend on port 8080, so the dev server forwards every request below `/api` to the backend (`proxy.conf.json`). For the browser, both are on `localhost:4200`, so no CORS configuration is needed in the backend.
+
+The base path is set in `src/environments/environment.ts` (`apiBasePath: ''`). A deployment where the backend runs on another domain only has to change this value and allow that origin with CORS in the backend.
+
+## Demo data
+
+The backend fills its empty in-memory database with 12 example emails on every start (`DemoDataInitializer`): drafts, sent and failed emails with their send attempts, received emails, and text attachments. Received emails cannot be created through the API, so this is the only way to show the "Received" folder. The data is switched off with `mail.demo-data.enabled: false` in `application.yaml`.
+
+The sample data that the Angular client had in exercise 5 (`sample-emails.ts`) was removed; the client now shows only what the backend returns.
+
+## Generating the client again
+
+After a change of the API, the backend is started and the client is generated again:
+
+```
+cd mail-app
+npm run generate:api
+```
+
+The script runs `ng-openapi -i http://localhost:8080/v3/api-docs -o ./src/api --date-type string`. Dates stay ISO strings, as the backend sends them, and are formatted in the templates. The generated folder is committed, so the project builds without a running backend. If the backend changed a type, the TypeScript compiler shows every place in `EmailService` and in the components that must be adjusted.
+
+## Running the system
+
+1. Start the backend (`MailBackendApplication` in IntelliJ). It listens on port 8080.
+2. Start the client with `npm start` in `mail-app`. This runs `ng serve --proxy-config proxy.conf.json`.
+3. Open http://localhost:4200.

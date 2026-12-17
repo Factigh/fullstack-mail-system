@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
+    "generate:api": "ng-openapi -i http://localhost:8080/v3/api-docs -o ./src/api --date-type string",
     "test": "ng test"
   },
   "private": true,
@@ -25,6 +26,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "jsdom": "^31.0.0",
+    "ng-openapi": "^0.7.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"

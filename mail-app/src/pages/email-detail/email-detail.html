@@ -1,16 +1,27 @@
-@if (email(); as email) {
+@if (loadError(); as message) {
+  <div class="toolbar">
+    <button class="button" type="button" (click)="goBack()">Back</button>
+  </div>
+  <div class="panel state">
+    <p class="field-error">{{ message }}</p>
+    <button class="button" type="button" (click)="reloadAll()">Try again</button>
+  </div>
+} @else if (emailResource.hasValue()) {
+  @let email = emailResource.value();
   <div class="toolbar">
     <button class="button" type="button" (click)="goBack()">Back</button>
     <span class="spacer"></span>
     @if (editable()) {
       <a class="button" [routerLink]="['/emails', email.id, 'edit']">Edit</a>
-      <button class="button button-primary" type="button" (click)="send()">
+      <button class="button button-primary" type="button" [disabled]="busy()" (click)="send()">
         {{ email.status === 'error' ? 'Send again' : 'Send' }}
       </button>
     }
     @if (confirmingDelete()) {
       <span class="confirm">Delete this email permanently?</span>
-      <button class="button button-danger" type="button" (click)="delete()">Delete</button>
+      <button class="button button-danger" type="button" [disabled]="busy()" (click)="delete()">
+        Delete
+      </button>
       <button class="button" type="button" (click)="confirmingDelete.set(false)">Keep</button>
     } @else {
       <button class="button button-danger" type="button" (click)="confirmingDelete.set(true)">
@@ -18,6 +29,10 @@
       </button>
     }
   </div>
+
+  @if (actionError(); as message) {
+    <p class="notice failed">{{ message }}</p>
+  }
 
   @if (lastAttempt(); as attempt) {
     <p class="notice" [class.failed]="attempt.outcome === 'failed'">
@@ -58,7 +73,11 @@
 
     <section class="section">
       <h2>Attachments</h2>
-      <app-attachment-list [attachments]="email.attachments" />
+      <app-attachment-list
+        [attachments]="email.attachments"
+        [downloadable]="true"
+        (download)="download($event)"
+      />
     </section>
 
     <footer class="dates mono">
@@ -74,7 +93,7 @@
     <section class="panel attempts">
       <h2>Send attempts</h2>
       <ul>
-        @for (attempt of transmissions(); track attempt.id) {
+        @for (attempt of attempts(); track attempt.id) {
           <li class="attempt">
             <span class="outcome" [class.failed]="attempt.outcome === 'failed'">
               {{ attempt.outcome === 'succeeded' ? 'Succeeded' : 'Failed' }}
@@ -90,4 +109,6 @@
       </ul>
     </section>
   }
+} @else {
+  <p class="state">Loading…</p>
 }

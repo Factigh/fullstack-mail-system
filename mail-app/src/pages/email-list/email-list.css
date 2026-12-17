@@ -20,11 +20,19 @@
   text-align: right;
 }
 
-.empty {
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   margin: 0;
   padding: 32px 16px;
   color: var(--muted);
   text-align: center;
+}
+
+.state .field-error {
+  margin: 0;
 }
 
 @media (max-width: 720px) {

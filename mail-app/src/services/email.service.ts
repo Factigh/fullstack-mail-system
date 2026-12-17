@@ -1,123 +1,104 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, forkJoin, map, tap } from 'rxjs';
+import { AttachmentsService, EmailsService, TransmissionsService, downloadFile } from '../api';
 import {
   AttachmentMetadata,
   EmailDetail,
   EmailDraft,
   EmailPage,
-  EmailSummary,
   Transmission,
 } from '../models/email';
 import { Folder } from '../models/folder';
-import { CURRENT_USER_EMAIL, SAMPLE_EMAILS, SAMPLE_TRANSMISSIONS } from './sample-emails';
 
 /**
- * Access to the emails of the current user.
+ * Access to the emails of the current user (the "repository layer" of the client, lecture
+ * slide 158).
  *
- * For now the data is static example data kept in memory, so changes are lost when the page
- * is reloaded. The methods follow the endpoints of the backend API, so only this class has to
- * change when the client is connected to the backend. Pages never use the example data
- * directly.
+ * It wraps the services that ng-openapi generated from the backend's OpenAPI specification
+ * (src/api). Pages only use this class, so they do not depend on the generated code, and the
+ * generated code is never edited by hand: after a change of the backend it is generated again.
  *
- * The data is kept in signals: a page that reads it inside `computed` is updated automatically
- * after a change.
+ * All methods return cold Observables (slide 164): the request is sent when somebody subscribes.
  */
 @Injectable({ providedIn: 'root' })
 export class EmailService {
-  private readonly emails = signal<EmailDetail[]>(structuredClone(SAMPLE_EMAILS));
-  private readonly transmissions = signal<Transmission[]>(structuredClone(SAMPLE_TRANSMISSIONS));
-
-  /** Like `GET /emails?status=&source=&page=&size=`: one page of a folder, the newest first. */
-  public page(folder: Folder, page: number, size: number): EmailPage {
-    const matching = this.inFolder(folder).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const totalPages = Math.ceil(matching.length / size);
-    return {
-      data: matching.slice(page * size, page * size + size).map(toSummary),
-      page,
-      size,
-      totalElements: matching.length,
-      totalPages,
-    };
-  }
-
-  /** Number of emails in a folder, shown in the sidebar. */
-  public count(folder: Folder): number {
-    return this.inFolder(folder).length;
-  }
-
-  /** Like `GET /emails/{id}`: one email, or `undefined` if it does not exist. */
-  public get(id: string): EmailDetail | undefined {
-    return this.emails().find((email) => email.id === id);
-  }
-
-  /** Like `GET /emails/{id}/transmissions`: the send attempts of an email, the newest first. */
-  public transmissionsOf(emailId: string): Transmission[] {
-    return this.transmissions()
-      .filter((transmission) => transmission.emailId === emailId)
-      .sort((a, b) => b.attemptedAt.localeCompare(a.attemptedAt));
-  }
-
-  /** Like `POST /emails`: creates a draft written by the current user. */
-  public create(draft: EmailDraft, attachments: AttachmentMetadata[]): EmailDetail {
-    const now = new Date().toISOString();
-    const email: EmailDetail = {
-      id: crypto.randomUUID(),
-      from: CURRENT_USER_EMAIL,
-      ...draft,
-      status: 'draft',
-      source: 'intern',
-      createdAt: now,
-      updatedAt: now,
-      sentAt: null,
-      attachments,
-    };
-    this.emails.update((emails) => [email, ...emails]);
-    return email;
-  }
-
-  /** Like `PUT /emails/{id}` with the attachment endpoints: changes a draft or failed email. */
-  public update(id: string, draft: EmailDraft, attachments: AttachmentMetadata[]): void {
-    this.replace(id, (email) => ({
-      ...email,
-      ...draft,
-      attachments,
-      updatedAt: new Date().toISOString(),
-    }));
-  }
-
-  /** Like `DELETE /emails/{id}`. */
-  public delete(id: string): void {
-    this.emails.update((emails) => emails.filter((email) => email.id !== id));
-    this.transmissions.update((list) => list.filter((transmission) => transmission.emailId !== id));
-  }
+  private readonly emailsApi = inject(EmailsService);
+  private readonly transmissionsApi = inject(TransmissionsService);
+  private readonly attachmentsApi = inject(AttachmentsService);
 
   /**
-   * Like `POST /emails/{id}/transmissions`. It behaves like the mock mail server of the
-   * backend: a recipient address that ends with `.invalid` is rejected.
+   * Counter that increases after every change of an email and on `reloadAll()`. Views that
+   * read it in the parameters of a resource load their data again, for example the folder
+   * counts in the sidebar after an email was sent.
    */
-  public send(id: string): Transmission {
-    const email = this.get(id);
-    if (email === undefined) {
-      throw new Error(`The email ${id} does not exist.`);
-    }
-    const now = new Date().toISOString();
-    const rejected = [...email.to, ...email.cc, ...email.bcc].find((address) =>
-      address.endsWith('.invalid'),
+  public readonly changes = signal(0);
+
+  /** `GET /emails`: one page of a folder, the newest first. */
+  public page(folder: Folder, page: number, size: number): Observable<EmailPage> {
+    return this.emailsApi.listEmails(page, size, folder.status, folder.source);
+  }
+
+  /** Number of emails in a folder. Only one summary is requested; the page carries the total. */
+  public count(folder: Folder): Observable<number> {
+    return this.page(folder, 0, 1).pipe(map((result) => result.totalElements));
+  }
+
+  /** `GET /emails/{id}`: all data of one email. */
+  public get(id: string): Observable<EmailDetail> {
+    return this.emailsApi.getEmail(id);
+  }
+
+  /** `GET /emails/{id}/transmissions`: the send attempts of an email, the newest first. */
+  public transmissionsOf(emailId: string): Observable<Transmission[]> {
+    return this.transmissionsApi.listTransmissions(emailId);
+  }
+
+  /** `POST /emails`: creates a draft. The backend sets the sender to the current user. */
+  public create(draft: EmailDraft): Observable<EmailDetail> {
+    return this.emailsApi.createEmail(draft).pipe(tap(() => this.notifyChanged()));
+  }
+
+  /** `PUT /emails/{id}`: replaces the writable data of a draft or failed email. */
+  public update(id: string, draft: EmailDraft): Observable<EmailDetail> {
+    return this.emailsApi.updateEmail(id, draft).pipe(tap(() => this.notifyChanged()));
+  }
+
+  /** `DELETE /emails/{id}`. */
+  public delete(id: string): Observable<void> {
+    return this.emailsApi.deleteEmail(id).pipe(
+      map(() => undefined),
+      tap(() => this.notifyChanged()),
     );
-    const transmission: Transmission = {
-      id: crypto.randomUUID(),
-      emailId: id,
-      outcome: rejected === undefined ? 'succeeded' : 'failed',
-      attemptedAt: now,
-      failureReason:
-        rejected === undefined ? null : `The mail server rejected the recipient ${rejected}.`,
-    };
-    this.transmissions.update((list) => [transmission, ...list]);
-    this.replace(id, (current) =>
-      rejected === undefined
-        ? { ...current, status: 'sent', sentAt: now, updatedAt: now }
-        : { ...current, status: 'error', updatedAt: now },
+  }
+
+  /** `POST /emails/{id}/transmissions`: one send attempt. A failed attempt is not an error. */
+  public send(id: string): Observable<Transmission> {
+    return this.transmissionsApi.createTransmission(id).pipe(tap(() => this.notifyChanged()));
+  }
+
+  /** `POST /emails/{id}/attachments`: uploads one file. */
+  public uploadAttachment(emailId: string, file: File): Observable<AttachmentMetadata> {
+    return this.attachmentsApi.uploadAttachment(emailId, file).pipe(tap(() => this.notifyChanged()));
+  }
+
+  /** `DELETE /emails/{id}/attachments/{attachmentId}`. */
+  public deleteAttachment(emailId: string, attachmentId: string): Observable<void> {
+    return this.attachmentsApi.deleteAttachment(emailId, attachmentId).pipe(
+      map(() => undefined),
+      tap(() => this.notifyChanged()),
     );
-    return transmission;
+  }
+
+  /** `GET .../attachments/{attachmentId}/content`: lets the browser save the file. */
+  public download(emailId: string, attachment: AttachmentMetadata): Observable<void> {
+    return this.attachmentsApi
+      .downloadAttachmentContent(emailId, attachment.id)
+      .pipe(map((content) => downloadFile(content, attachment.fileName)));
+  }
+
+  /** Number of emails in several folders, loaded in parallel. */
+  public counts(folders: Folder[]): Observable<number[]> {
+    return forkJoin(folders.map((folder) => this.count(folder)));
   }
 
   /** `true` if the email can be changed and sent: written here and not sent yet (rule E6). */
@@ -125,29 +106,15 @@ export class EmailService {
     return email.source === 'intern' && email.status !== 'sent';
   }
 
-  private inFolder(folder: Folder): EmailDetail[] {
-    return this.emails().filter(
-      (email) =>
-        (folder.status === undefined || email.status === folder.status) &&
-        (folder.source === undefined || email.source === folder.source),
-    );
+  /**
+   * Loads all data on the screen again, for example after the backend was not reachable:
+   * the page and the folder counts in the sidebar.
+   */
+  public reloadAll(): void {
+    this.notifyChanged();
   }
 
-  private replace(id: string, change: (email: EmailDetail) => EmailDetail): void {
-    this.emails.update((emails) => emails.map((email) => (email.id === id ? change(email) : email)));
+  private notifyChanged(): void {
+    this.changes.update((value) => value + 1);
   }
-}
-
-function toSummary(email: EmailDetail): EmailSummary {
-  return {
-    id: email.id,
-    from: email.from,
-    subject: email.subject,
-    status: email.status,
-    source: email.source,
-    createdAt: email.createdAt,
-    updatedAt: email.updatedAt,
-    sentAt: email.sentAt,
-    attachmentCount: email.attachments.length,
-  };
 }

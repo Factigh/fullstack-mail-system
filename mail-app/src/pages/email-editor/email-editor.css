@@ -83,3 +83,11 @@ h2 {
     gap: 4px;
   }
 }
+
+.notice-error {
+  margin: 20px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--failed);
+  background: var(--failed-bg);
+  color: var(--failed);
+}

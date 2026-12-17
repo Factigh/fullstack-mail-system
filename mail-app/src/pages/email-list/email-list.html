@@ -9,16 +9,25 @@
     <span class="right">Created</span>
   </div>
 
-  @for (email of result().data; track email.id) {
-    <app-email-row [email]="email" />
-  } @empty {
-    <p class="empty">There are no emails in this folder.</p>
-  }
+  @if (errorMessage(); as message) {
+    <div class="state">
+      <p class="field-error">{{ message }}</p>
+      <button class="button" type="button" (click)="reloadAll()">Try again</button>
+    </div>
+  } @else if (result.hasValue()) {
+    @for (email of result.value().data; track email.id) {
+      <app-email-row [email]="email" />
+    } @empty {
+      <p class="state">There are no emails in this folder.</p>
+    }
 
-  <app-pagination
-    [page]="result().page"
-    [totalPages]="result().totalPages"
-    [totalElements]="result().totalElements"
-    (pageChange)="showPage($event)"
-  />
+    <app-pagination
+      [page]="result.value().page"
+      [totalPages]="result.value().totalPages"
+      [totalElements]="result.value().totalElements"
+      (pageChange)="showPage($event)"
+    />
+  } @else {
+    <p class="state">Loading…</p>
+  }
 </section>
